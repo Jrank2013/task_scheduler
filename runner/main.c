@@ -1,26 +1,32 @@
 #include <stdio.h>
+#include <string.h>
 #include <stdlib.h>
 #include <unistd.h>
-#include <string.h>
-
+#include "runner.h"
 
 
 int main(const int argc, char *argv[]) {
-
-    if (argc < 3 || !strcmp(argv[1], "--")) {
+    if (argc < 3 || strcmp(argv[1], "--") != 0) {
         printf("Usage: runner -- <command>\n");
         exit(1);
     }
 
 
+    char *program_name = parse_program_name(argv[2]);
+    // Remove program name and '--' from args count and add one since array must end in null for exec
+    char **args = calloc((argc - 2) + 1, sizeof(char *));
+    args[0] = program_name;
+
+    for (int i = 0; i < argc - 3; i++) {
+        args[i + 1] = argv[i + 3];
+    }
+
     pid_t child_pid = fork();
 
     // pid 0 is the child
     if (!child_pid) {
-        // printf("ChildProcess\n");
-        char *args[] = {"", NULL};
-        printf("%s\n", argv[2]);
-        const int ret = execv(argv[2], args);
+        printf("%s\n", program_name);
+        const int ret = execvp(program_name, args);
         if (ret == -1) {
             printf("Failed to exec\n");
             perror("execv");
