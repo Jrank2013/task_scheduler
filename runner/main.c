@@ -9,6 +9,21 @@ static void print_usage(void) {
     printf("Usage: runner -- <command>\n");
 }
 
+static void log_result(const int *result) {
+    const int status = WEXITSTATUS(result);
+    if (WIFEXITED(result)) {
+        printf("Child completed normally with status %d\n", status);
+    } else if (WIFSIGNALED(result)) {
+        const int _signal = WTERMSIG(result);
+        printf("Child exited due to signal: %d\n", _signal);
+        if (WCOREDUMP(result)) {
+            printf("Core dump available");
+        }
+    } else {
+        printf("Child completed with unknown status");
+    }
+}
+
 int main(const int argc, char *argv[]) {
     if (argc - 2 <= 0) {
         print_usage();
@@ -25,13 +40,11 @@ int main(const int argc, char *argv[]) {
     char *args[100];
     args[0] = parse_program_name(executable);
 
-
     char **iter = args;
     while ((*++iter = *++argv) != NULL) {
     }
 
-
-    pid_t child_pid = fork();
+    const pid_t child_pid = fork();
 
     // pid 0 is the child
     if (!child_pid) {
@@ -45,7 +58,8 @@ int main(const int argc, char *argv[]) {
         perror("child process failed\n");
     }
 
-    wait(&child_pid);
-    printf("Parent Complete\n");
+    int *result = NULL;
+    waitpid(child_pid, result, 0);
+    log_result(result);
     return 0;
 }
